@@ -46,7 +46,7 @@ const CategoryBreakdown = ({ expenses }: CategoryBreakdownProps) => {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold">
-                      {cat.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                      {cat.total.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
                     </p>
                     <p className="text-xs text-muted-foreground">{percentage.toFixed(1)}%</p>
                   </div>

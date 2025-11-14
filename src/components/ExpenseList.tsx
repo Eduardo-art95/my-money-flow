@@ -44,7 +44,7 @@ const ExpenseList = ({ expenses, onDelete }: ExpenseListProps) => {
               </div>
               <div className="flex items-center gap-3">
                 <p className="text-lg font-semibold text-expense">
-                  {expense.amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                  {expense.amount.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
                 </p>
                 <Button
                   variant="ghost"

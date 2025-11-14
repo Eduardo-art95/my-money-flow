@@ -53,7 +53,7 @@ const AddExpenseDialog = ({ onAdd }: AddExpenseDialogProps) => {
     
     toast({
       title: "Gasto adicionado!",
-      description: `${description} - ${parseFloat(amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`,
+      description: `${description} - ${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
     });
 
     // Reset form

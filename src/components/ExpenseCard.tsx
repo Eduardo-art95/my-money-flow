@@ -33,7 +33,7 @@ const ExpenseCard = ({ title, amount, icon: Icon, type, percentage }: ExpenseCar
         <div className="flex-1">
           <p className="text-sm font-medium opacity-90 mb-1">{title}</p>
           <p className="text-3xl font-bold">
-            {amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+            {amount.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
           </p>
           {percentage !== undefined && (
             <p className="text-sm opacity-80 mt-2">
