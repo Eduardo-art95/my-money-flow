@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import AddExpenseDialog, { Expense } from "@/components/AddExpenseDialog";
+import EditExpenseDialog from "@/components/EditExpenseDialog";
 import ExpenseList from "@/components/ExpenseList";
 import InteractivePieChart from "@/components/InteractivePieChart";
 import MonthlySummary from "@/components/MonthlySummary";
@@ -36,6 +37,8 @@ const Index = () => {
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [preSelectedCategory, setPreSelectedCategory] = useState<"fixed" | "luxury">("fixed");
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [extrasBudget, setExtrasBudget] = useState<number | null>(() => {
     try {
       const saved = localStorage.getItem('extrasBudget');
@@ -102,6 +105,17 @@ const Index = () => {
 
   const handleDeleteExpense = (id: string) => {
     setExpenses(expenses.filter(exp => exp.id !== id));
+  };
+
+  const handleEditExpense = (expense: Expense) => {
+    setEditingExpense(expense);
+    setEditDialogOpen(true);
+  };
+
+  const handleUpdateExpense = (updatedExpense: Expense) => {
+    setExpenses(expenses.map(exp => 
+      exp.id === updatedExpense.id ? updatedExpense : exp
+    ));
   };
 
   const handleSaveBudget = (budget: number | null) => {
@@ -208,14 +222,14 @@ const Index = () => {
                 onAddExpense={handleOpenDialog}
                 extrasBudget={extrasBudget}
               />
-              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
+              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} onEdit={handleEditExpense} />
             </div>
           </TabsContent>
 
           <TabsContent value="monthly">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <MonthlySummary expenses={expenses} />
-              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
+              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} onEdit={handleEditExpense} />
             </div>
           </TabsContent>
 
@@ -229,6 +243,13 @@ const Index = () => {
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           defaultCategory={preSelectedCategory}
+        />
+        
+        <EditExpenseDialog
+          expense={editingExpense}
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          onEdit={handleUpdateExpense}
         />
       </div>
     </div>

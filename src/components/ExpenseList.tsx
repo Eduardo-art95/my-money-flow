@@ -1,15 +1,16 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Expense } from "./AddExpenseDialog";
 
 interface ExpenseListProps {
   expenses: Expense[];
   onDelete: (id: string) => void;
+  onEdit: (expense: Expense) => void;
 }
 
-const ExpenseList = ({ expenses, onDelete }: ExpenseListProps) => {
+const ExpenseList = ({ expenses, onDelete, onEdit }: ExpenseListProps) => {
   const sortedExpenses = [...expenses].sort((a, b) => 
     new Date(b.date).getTime() - new Date(a.date).getTime()
   );
@@ -51,6 +52,14 @@ const ExpenseList = ({ expenses, onDelete }: ExpenseListProps) => {
                 <p className="text-lg font-semibold text-expense">
                   {expense.amount.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
                 </p>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEdit(expense)}
+                  className="hover:bg-primary/10 hover:text-primary"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"
