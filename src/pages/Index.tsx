@@ -9,25 +9,59 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Index = () => {
   const [expenses, setExpenses] = useState<Expense[]>(() => {
-    const saved = localStorage.getItem('expenses');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('expenses');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      // Validar estrutura básica dos dados
+      if (Array.isArray(parsed)) {
+        return parsed.filter(exp => 
+          exp && 
+          typeof exp.id === 'string' && 
+          typeof exp.amount === 'number' && 
+          exp.amount > 0 &&
+          typeof exp.category === 'string' &&
+          typeof exp.subcategory === 'string' &&
+          typeof exp.date === 'string'
+        );
+      }
+      return [];
+    } catch (error) {
+      console.error('Erro ao carregar gastos do localStorage:', error);
+      return [];
+    }
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [preSelectedCategory, setPreSelectedCategory] = useState<"fixed" | "luxury">("fixed");
   const [extrasBudget, setExtrasBudget] = useState<number | null>(() => {
-    const saved = localStorage.getItem('extrasBudget');
-    return saved ? parseFloat(saved) : null;
+    try {
+      const saved = localStorage.getItem('extrasBudget');
+      if (!saved) return null;
+      const parsed = parseFloat(saved);
+      return parsed > 0 && Number.isFinite(parsed) ? parsed : null;
+    } catch (error) {
+      console.error('Erro ao carregar orçamento do localStorage:', error);
+      return null;
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('expenses', JSON.stringify(expenses));
+    try {
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+    } catch (error) {
+      console.error('Erro ao salvar gastos no localStorage:', error);
+    }
   }, [expenses]);
 
   useEffect(() => {
-    if (extrasBudget !== null) {
-      localStorage.setItem('extrasBudget', extrasBudget.toString());
-    } else {
-      localStorage.removeItem('extrasBudget');
+    try {
+      if (extrasBudget !== null && extrasBudget > 0 && Number.isFinite(extrasBudget)) {
+        localStorage.setItem('extrasBudget', extrasBudget.toString());
+      } else {
+        localStorage.removeItem('extrasBudget');
+      }
+    } catch (error) {
+      console.error('Erro ao salvar orçamento no localStorage:', error);
     }
   }, [extrasBudget]);
 
