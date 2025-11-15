@@ -73,25 +73,33 @@ const Index = () => {
 
   // Adicionar gastos recorrentes automaticamente no início do mês
   useEffect(() => {
-    const lastCheck = localStorage.getItem('lastRecurringCheck');
-    const today = new Date();
-    const currentMonthYear = `${today.getFullYear()}-${today.getMonth()}`;
+    const checkAndAddRecurring = () => {
+      try {
+        const lastCheck = localStorage.getItem('lastRecurringCheck');
+        const today = new Date();
+        const currentMonthYear = `${today.getFullYear()}-${today.getMonth()}`;
 
-    if (lastCheck !== currentMonthYear) {
-      const recurringExpenses = expenses.filter(exp => exp.isRecurring);
-      const newRecurringExpenses = recurringExpenses.map(exp => ({
-        ...exp,
-        id: `${Date.now()}-${Math.random()}`,
-        date: new Date().toISOString(),
-      }));
+        if (lastCheck !== currentMonthYear) {
+          const recurringExpenses = expenses.filter(exp => exp.isRecurring);
+          
+          if (recurringExpenses.length > 0) {
+            const newRecurringExpenses = recurringExpenses.map(exp => ({
+              ...exp,
+              id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+              date: new Date().toISOString(),
+            }));
 
-      if (newRecurringExpenses.length > 0) {
-        setExpenses([...expenses, ...newRecurringExpenses]);
+            setExpenses(prevExpenses => [...prevExpenses, ...newRecurringExpenses]);
+            localStorage.setItem('lastRecurringCheck', currentMonthYear);
+          }
+        }
+      } catch (error) {
+        console.error('Erro ao processar gastos recorrentes:', error);
       }
-      
-      localStorage.setItem('lastRecurringCheck', currentMonthYear);
-    }
-  }, []);
+    };
+
+    checkAndAddRecurring();
+  }, [expenses]);
 
   const handleAddExpense = (expense: Expense) => {
     setExpenses([...expenses, expense]);
@@ -127,19 +135,29 @@ const Index = () => {
       // Criar cabeçalhos CSV
       const headers = ['Data', 'Categoria', 'Subcategoria', 'Valor', 'Recorrente'];
       
+      // Função para escapar valores CSV corretamente
+      const escapeCSV = (value: string | number): string => {
+        const strValue = String(value);
+        // Escapar aspas duplas duplicando-as e envolver em aspas se contém vírgula, aspas ou quebra de linha
+        if (strValue.includes('"') || strValue.includes(',') || strValue.includes('\n')) {
+          return `"${strValue.replace(/"/g, '""')}"`;
+        }
+        return strValue;
+      };
+      
       // Converter expenses para linhas CSV
       const rows = expenses.map(exp => [
-        new Date(exp.date).toLocaleDateString('pt-PT'),
-        exp.category === 'fixed' ? 'Fixo' : 'Extra',
-        exp.subcategory,
-        exp.amount.toFixed(2),
-        exp.isRecurring ? 'Sim' : 'Não'
+        escapeCSV(new Date(exp.date).toLocaleDateString('pt-PT')),
+        escapeCSV(exp.category === 'fixed' ? 'Fixo' : 'Extra'),
+        escapeCSV(exp.subcategory),
+        escapeCSV(exp.amount.toFixed(2)),
+        escapeCSV(exp.isRecurring ? 'Sim' : 'Não')
       ]);
       
       // Criar conteúdo CSV
       const csvContent = [
         headers.join(','),
-        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+        ...rows.map(row => row.join(','))
       ].join('\n');
       
       // Criar blob e fazer download
