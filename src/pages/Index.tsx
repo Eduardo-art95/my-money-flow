@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import AddExpenseDialog, { Expense } from "@/components/AddExpenseDialog";
 import EditExpenseDialog from "@/components/EditExpenseDialog";
 import ExpenseList from "@/components/ExpenseList";
@@ -10,66 +10,92 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
+import { secureGetItem, secureSetItem, secureRemoveItem } from "@/lib/secureStorage";
+import { validateExpenses, validateBudget } from "@/lib/schemas";
+import { debounce } from "@/lib/utils";
 
 const Index = () => {
-  const [expenses, setExpenses] = useState<Expense[]>(() => {
-    try {
-      const saved = localStorage.getItem('expenses');
-      if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      // Validar estrutura básica dos dados
-      if (Array.isArray(parsed)) {
-        return parsed.filter(exp => 
-          exp && 
-          typeof exp.id === 'string' && 
-          typeof exp.amount === 'number' && 
-          exp.amount > 0 &&
-          typeof exp.category === 'string' &&
-          typeof exp.subcategory === 'string' &&
-          typeof exp.date === 'string'
-        );
-      }
-      return [];
-    } catch (error) {
-      console.error('Erro ao carregar gastos do localStorage:', error);
-      return [];
-    }
-  });
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [preSelectedCategory, setPreSelectedCategory] = useState<"fixed" | "luxury">("fixed");
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [extrasBudget, setExtrasBudget] = useState<number | null>(() => {
-    try {
-      const saved = localStorage.getItem('extrasBudget');
-      if (!saved) return null;
-      const parsed = parseFloat(saved);
-      return parsed > 0 && Number.isFinite(parsed) ? parsed : null;
-    } catch (error) {
-      console.error('Erro ao carregar orçamento do localStorage:', error);
-      return null;
-    }
-  });
+  const [extrasBudget, setExtrasBudget] = useState<number | null>(null);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
+  // Load encrypted data on mount
   useEffect(() => {
-    try {
-      localStorage.setItem('expenses', JSON.stringify(expenses));
-    } catch (error) {
-      console.error('Erro ao salvar gastos no localStorage:', error);
-    }
-  }, [expenses]);
+    const loadData = async () => {
+      try {
+        // Load expenses with encryption and validation
+        const savedExpenses = await secureGetItem<unknown>('expenses');
+        if (savedExpenses) {
+          const validatedExpenses = validateExpenses(savedExpenses);
+          setExpenses(validatedExpenses);
+        }
 
-  useEffect(() => {
-    try {
-      if (extrasBudget !== null && extrasBudget > 0 && Number.isFinite(extrasBudget)) {
-        localStorage.setItem('extrasBudget', extrasBudget.toString());
-      } else {
-        localStorage.removeItem('extrasBudget');
+        // Load budget with encryption and validation
+        const savedBudget = await secureGetItem<number>('extrasBudget');
+        if (savedBudget !== null) {
+          const validatedBudget = validateBudget(savedBudget);
+          setExtrasBudget(validatedBudget);
+        }
+      } catch (error) {
+        console.error('Erro ao carregar dados do localStorage:', error);
+        toast.error('Erro ao carregar dados salvos');
+      } finally {
+        setIsInitialLoad(false);
       }
-    } catch (error) {
-      console.error('Erro ao salvar orçamento no localStorage:', error);
+    };
+
+    loadData();
+  }, []);
+
+  // Create debounced save function for expenses (memoized to prevent recreation)
+  const debouncedSaveExpenses = useMemo(
+    () =>
+      debounce(async (expensesToSave: Expense[]) => {
+        try {
+          await secureSetItem('expenses', expensesToSave);
+        } catch (error) {
+          console.error('Erro ao salvar gastos no localStorage:', error);
+          toast.error('Erro ao salvar gastos');
+        }
+      }, 500),
+    []
+  );
+
+  // Save expenses with debouncing and encryption
+  useEffect(() => {
+    if (!isInitialLoad) {
+      debouncedSaveExpenses(expenses);
     }
-  }, [extrasBudget]);
+  }, [expenses, isInitialLoad, debouncedSaveExpenses]);
+
+  // Create debounced save function for budget (memoized to prevent recreation)
+  const debouncedSaveBudget = useMemo(
+    () =>
+      debounce(async (budgetToSave: number | null) => {
+        try {
+          if (budgetToSave !== null && budgetToSave > 0 && Number.isFinite(budgetToSave)) {
+            await secureSetItem('extrasBudget', budgetToSave);
+          } else {
+            secureRemoveItem('extrasBudget');
+          }
+        } catch (error) {
+          console.error('Erro ao salvar orçamento no localStorage:', error);
+          toast.error('Erro ao salvar orçamento');
+        }
+      }, 500),
+    []
+  );
+
+  // Save budget with debouncing and encryption
+  useEffect(() => {
+    if (!isInitialLoad) {
+      debouncedSaveBudget(extrasBudget);
+    }
+  }, [extrasBudget, isInitialLoad, debouncedSaveBudget]);
 
   // Adicionar gastos recorrentes automaticamente no início do mês
   useEffect(() => {
@@ -85,7 +111,7 @@ const Index = () => {
           if (recurringExpenses.length > 0) {
             const newRecurringExpenses = recurringExpenses.map(exp => ({
               ...exp,
-              id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+              id: crypto.randomUUID(),
               date: new Date().toISOString(),
             }));
 

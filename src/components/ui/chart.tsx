@@ -61,30 +61,58 @@ ChartContainer.displayName = "Chart";
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(([_, config]) => config.theme || config.color);
 
-  if (!colorConfig.length) {
-    return null;
-  }
+  // Use React.useEffect to safely inject styles instead of dangerouslySetInnerHTML
+  React.useEffect(() => {
+    if (!colorConfig.length) {
+      return;
+    }
+    const styleId = `chart-style-${id}`;
+    let styleElement = document.getElementById(styleId) as HTMLStyleElement;
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join("\n")}
-}
-`,
-          )
-          .join("\n"),
-      }}
-    />
-  );
+    if (!styleElement) {
+      styleElement = document.createElement('style');
+      styleElement.id = styleId;
+      document.head.appendChild(styleElement);
+    }
+
+    // Sanitize and validate the CSS content
+    const cssContent = Object.entries(THEMES)
+      .map(([theme, prefix]) => {
+        // Validate id to prevent CSS injection
+        const sanitizedId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+        const selector = prefix ? `${prefix} [data-chart="${sanitizedId}"]` : `[data-chart="${sanitizedId}"]`;
+
+        const rules = colorConfig
+          .map(([key, itemConfig]) => {
+            const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+            // Validate color format (basic CSS color validation)
+            if (color && /^(#[0-9A-Fa-f]{3,8}|rgb\(|rgba\(|hsl\(|hsla\(|[a-z]+)/.test(color)) {
+              // Sanitize key to prevent CSS injection
+              const sanitizedKey = key.replace(/[^a-zA-Z0-9_-]/g, '');
+              return `  --color-${sanitizedKey}: ${color};`;
+            }
+            return null;
+          })
+          .filter(Boolean)
+          .join("\n");
+
+        return rules ? `${selector} {\n${rules}\n}` : '';
+      })
+      .filter(Boolean)
+      .join("\n");
+
+    styleElement.textContent = cssContent;
+
+    return () => {
+      // Cleanup: remove style element when component unmounts
+      const el = document.getElementById(styleId);
+      if (el) {
+        el.remove();
+      }
+    };
+  }, [id, colorConfig]);
+
+  return null;
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
