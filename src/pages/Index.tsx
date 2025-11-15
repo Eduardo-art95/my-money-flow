@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import { Wallet, TrendingDown, Package, Sparkles } from "lucide-react";
-import ExpenseCard from "@/components/ExpenseCard";
 import AddExpenseDialog, { Expense } from "@/components/AddExpenseDialog";
 import ExpenseList from "@/components/ExpenseList";
 import InteractivePieChart from "@/components/InteractivePieChart";
@@ -96,35 +94,6 @@ const Index = () => {
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
-            {/* Cards de Resumo */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <ExpenseCard
-                title="Total de Gastos"
-                amount={totalExpenses}
-                icon={Wallet}
-                type="expense"
-              />
-              <ExpenseCard
-                title="Gastos Regulares"
-                amount={fixedExpenses}
-                icon={Package}
-                type="fixed"
-              />
-              <ExpenseCard
-                title="Gastos Extras"
-                amount={luxuryExpenses}
-                icon={Sparkles}
-                type="luxury"
-              />
-              <ExpenseCard
-                title="Média Diária"
-                amount={totalExpenses / new Date().getDate()}
-                icon={TrendingDown}
-                type="income"
-              />
-            </div>
-
-            {/* Gráfico e Lista */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <InteractivePieChart 
                 expenses={currentMonthExpenses} 
