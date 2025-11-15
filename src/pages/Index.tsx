@@ -4,6 +4,7 @@ import ExpenseList from "@/components/ExpenseList";
 import InteractivePieChart from "@/components/InteractivePieChart";
 import MonthlySummary from "@/components/MonthlySummary";
 import YearlySummary from "@/components/YearlySummary";
+import BudgetDialog from "@/components/BudgetDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Index = () => {
@@ -13,10 +14,22 @@ const Index = () => {
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [preSelectedCategory, setPreSelectedCategory] = useState<"fixed" | "luxury">("fixed");
+  const [extrasBudget, setExtrasBudget] = useState<number | null>(() => {
+    const saved = localStorage.getItem('extrasBudget');
+    return saved ? parseFloat(saved) : null;
+  });
 
   useEffect(() => {
     localStorage.setItem('expenses', JSON.stringify(expenses));
   }, [expenses]);
+
+  useEffect(() => {
+    if (extrasBudget !== null) {
+      localStorage.setItem('extrasBudget', extrasBudget.toString());
+    } else {
+      localStorage.removeItem('extrasBudget');
+    }
+  }, [extrasBudget]);
 
   // Adicionar gastos recorrentes automaticamente no início do mês
   useEffect(() => {
@@ -54,6 +67,10 @@ const Index = () => {
     setExpenses(expenses.filter(exp => exp.id !== id));
   };
 
+  const handleSaveBudget = (budget: number | null) => {
+    setExtrasBudget(budget);
+  };
+
   // Cálculos
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -84,6 +101,10 @@ const Index = () => {
               {new Date().toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}
             </p>
           </div>
+          <BudgetDialog 
+            currentBudget={extrasBudget}
+            onSaveBudget={handleSaveBudget}
+          />
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
@@ -98,6 +119,7 @@ const Index = () => {
               <InteractivePieChart 
                 expenses={currentMonthExpenses} 
                 onAddExpense={handleOpenDialog}
+                extrasBudget={extrasBudget}
               />
               <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
             </div>

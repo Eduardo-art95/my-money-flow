@@ -8,6 +8,7 @@ import { Plus } from "lucide-react";
 interface InteractivePieChartProps {
   expenses: Expense[];
   onAddExpense: (category: "fixed" | "luxury") => void;
+  extrasBudget: number | null;
 }
 
 const COLORS = {
@@ -26,13 +27,15 @@ const CHART_COLORS = [
   "hsl(var(--chart-8))",
 ];
 
-const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProps) => {
+const InteractivePieChart = ({ expenses, onAddExpense, extrasBudget }: InteractivePieChartProps) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<"fixed" | "luxury" | null>(null);
 
   const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
   const fixedTotal = expenses.filter(e => e.category === "fixed").reduce((sum, exp) => sum + exp.amount, 0);
   const luxuryTotal = expenses.filter(e => e.category === "luxury").reduce((sum, exp) => sum + exp.amount, 0);
+  
+  const isOverBudget = extrasBudget !== null && luxuryTotal > extrasBudget;
 
   const mainData = [
     { name: "Gastos Regulares", value: fixedTotal || 1, category: "fixed" as const },
@@ -172,9 +175,17 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div key={selectedCategory || "total"} className="text-center animate-scale-in">
             <p className="text-sm text-muted-foreground mb-1">Total</p>
-            <p className="text-3xl font-bold">
+            <p className={`text-3xl font-bold ${selectedCategory === "luxury" && isOverBudget ? "text-destructive" : ""}`}>
               {currentTotal.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
             </p>
+            {selectedCategory === "luxury" && extrasBudget !== null && (
+              <div className="mt-2">
+                <p className="text-xs text-muted-foreground">Orçamento</p>
+                <p className={`text-sm font-semibold ${isOverBudget ? "text-destructive" : "text-muted-foreground"}`}>
+                  {extrasBudget.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -194,12 +205,17 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
               <span className="font-medium">{entry.name}</span>
             </div>
             <div className="text-right">
-              <p className="font-semibold">
+              <p className={`font-semibold ${!selectedCategory && entry.category === "luxury" && isOverBudget ? "text-destructive" : ""}`}>
                 {entry.value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
               </p>
               {totalExpenses > 0 && (
                 <p className="text-xs text-muted-foreground">
                   {((entry.value / totalExpenses) * 100).toFixed(1)}%
+                </p>
+              )}
+              {!selectedCategory && entry.category === "luxury" && extrasBudget !== null && (
+                <p className={`text-xs ${isOverBudget ? "text-destructive font-semibold" : "text-muted-foreground"}`}>
+                  {isOverBudget ? "Acima do orçamento!" : `${((entry.value / extrasBudget) * 100).toFixed(0)}% do orçamento`}
                 </p>
               )}
             </div>
