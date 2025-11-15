@@ -76,6 +76,10 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
     setActiveIndex(null);
   };
 
+  const currentTotal = selectedCategory
+    ? (selectedCategory === "fixed" ? fixedTotal : luxuryTotal)
+    : totalExpenses;
+
   return (
     <Card className="p-6 shadow-md">
       <div className="flex justify-between items-center mb-4">
@@ -101,32 +105,43 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
         )}
       </div>
 
-      <ResponsiveContainer width="100%" height={400}>
-        <PieChart>
-          <Pie
-            data={displayData}
-            cx="50%"
-            cy="50%"
-            innerRadius={80}
-            outerRadius={140}
-            dataKey="value"
-            onClick={handlePieClick}
-            onMouseEnter={(_, index) => setActiveIndex(index)}
-            onMouseLeave={() => setActiveIndex(null)}
-            activeIndex={activeIndex ?? undefined}
-            activeShape={renderActiveShape}
-            style={{ cursor: selectedCategory ? "default" : "pointer" }}
-          >
-            {displayData.map((entry, index) => (
-              <Cell 
-                key={`cell-${index}`} 
-                fill={selectedCategory ? `hsl(var(--${entry.category}))` : COLORS[entry.category as keyof typeof COLORS]}
-                opacity={selectedCategory ? 0.7 + (index * 0.1) : 1}
-              />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
+      <div className="relative">
+        <ResponsiveContainer width="100%" height={400}>
+          <PieChart>
+            <Pie
+              data={displayData}
+              cx="50%"
+              cy="50%"
+              innerRadius={80}
+              outerRadius={140}
+              dataKey="value"
+              onClick={handlePieClick}
+              onMouseEnter={(_, index) => setActiveIndex(index)}
+              onMouseLeave={() => setActiveIndex(null)}
+              activeIndex={activeIndex ?? undefined}
+              activeShape={renderActiveShape}
+              style={{ cursor: selectedCategory ? "default" : "pointer" }}
+            >
+              {displayData.map((entry, index) => (
+                <Cell 
+                  key={`cell-${index}`} 
+                  fill={selectedCategory ? `hsl(var(--${entry.category}))` : COLORS[entry.category as keyof typeof COLORS]}
+                  opacity={selectedCategory ? 0.7 + (index * 0.1) : 1}
+                />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+        
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div key={selectedCategory || "total"} className="text-center animate-scale-in">
+            <p className="text-sm text-muted-foreground mb-1">Total</p>
+            <p className="text-3xl font-bold">
+              {currentTotal.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+            </p>
+          </div>
+        </div>
+      </div>
 
       <div className="mt-6 space-y-3">
         {displayData.map((entry, index) => (
