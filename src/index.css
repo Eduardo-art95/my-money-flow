@@ -35,6 +35,18 @@ All colors MUST be HSL.
     --income: 160 70% 45%;
     --income-foreground: 0 0% 100%;
 
+    --fixed: 240 70% 60%;
+    --luxury: 280 70% 65%;
+
+    --chart-1: 160 70% 45%;
+    --chart-2: 200 70% 50%;
+    --chart-3: 240 70% 60%;
+    --chart-4: 280 70% 65%;
+    --chart-5: 320 70% 60%;
+    --chart-6: 10 80% 62%;
+    --chart-7: 40 80% 60%;
+    --chart-8: 180 60% 55%;
+
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
 
@@ -82,6 +94,18 @@ All colors MUST be HSL.
 
     --income: 160 65% 50%;
     --income-foreground: 0 0% 100%;
+
+    --fixed: 240 65% 55%;
+    --luxury: 280 65% 60%;
+
+    --chart-1: 160 65% 50%;
+    --chart-2: 200 65% 55%;
+    --chart-3: 240 65% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 320 65% 55%;
+    --chart-6: 10 75% 58%;
+    --chart-7: 40 75% 55%;
+    --chart-8: 180 55% 50%;
 
     --destructive: 0 62.8% 50%;
     --destructive-foreground: 0 0% 100%;

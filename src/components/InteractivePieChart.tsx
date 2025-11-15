@@ -1,4 +1,4 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Sector, Label } from "recharts";
 import { useState } from "react";
 import type { Expense } from "./AddExpenseDialog";
 import { Card } from "./ui/card";
@@ -14,6 +14,17 @@ const COLORS = {
   fixed: "hsl(var(--fixed))",
   luxury: "hsl(var(--luxury))",
 };
+
+const CHART_COLORS = [
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+  "hsl(var(--chart-6))",
+  "hsl(var(--chart-7))",
+  "hsl(var(--chart-8))",
+];
 
 const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProps) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -122,13 +133,12 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
               activeShape={renderActiveShape}
               style={{ cursor: selectedCategory ? "default" : "pointer" }}
             >
-              {displayData.map((entry, index) => (
-                <Cell 
-                  key={`cell-${index}`} 
-                  fill={selectedCategory ? `hsl(var(--${entry.category}))` : COLORS[entry.category as keyof typeof COLORS]}
-                  opacity={selectedCategory ? 0.7 + (index * 0.1) : 1}
-                />
-              ))}
+            {displayData.map((entry, index) => (
+              <Cell 
+                key={`cell-${index}`} 
+                fill={selectedCategory ? CHART_COLORS[index % CHART_COLORS.length] : COLORS[entry.category as keyof typeof COLORS]}
+              />
+            ))}
             </Pie>
           </PieChart>
         </ResponsiveContainer>
@@ -151,9 +161,8 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
                 className="w-4 h-4 rounded-full" 
                 style={{ 
                   backgroundColor: selectedCategory 
-                    ? `hsl(var(--${entry.category}))` 
-                    : COLORS[entry.category as keyof typeof COLORS],
-                  opacity: selectedCategory ? 0.7 + (index * 0.1) : 1 
+                    ? CHART_COLORS[index % CHART_COLORS.length]
+                    : COLORS[entry.category as keyof typeof COLORS]
                 }}
               />
               <span className="font-medium">{entry.name}</span>
