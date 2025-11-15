@@ -74,7 +74,7 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
     }
 
     const newExpense: Expense = {
-      id: Date.now().toString(),
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       amount: validation.data.amount,
       category: validation.data.category,
       subcategory: validation.data.subcategory,
