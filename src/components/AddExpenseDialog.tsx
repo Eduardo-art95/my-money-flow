@@ -6,6 +6,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+
+const expenseSchema = z.object({
+  subcategory: z.string()
+    .trim()
+    .min(1, "Subcategoria é obrigatória")
+    .max(100, "Subcategoria deve ter no máximo 100 caracteres"),
+  amount: z.number()
+    .positive("O valor deve ser maior que zero")
+    .max(1000000, "Valor muito elevado")
+    .refine((val) => Number.isFinite(val), "Valor inválido"),
+  category: z.enum(["fixed", "luxury"]),
+});
 
 interface AddExpenseDialogProps {
   onAdd: (expense: Expense) => void;
@@ -41,10 +54,20 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!subcategory || !amount) {
+    // Validação com Zod
+    const parsedAmount = parseFloat(amount);
+    
+    const validation = expenseSchema.safeParse({
+      subcategory: subcategory.trim(),
+      amount: parsedAmount,
+      category,
+    });
+
+    if (!validation.success) {
+      const errorMessage = validation.error.errors[0]?.message || "Dados inválidos";
       toast({
-        title: "Erro",
-        description: "Por favor, preencha todos os campos",
+        title: "Erro de Validação",
+        description: errorMessage,
         variant: "destructive",
       });
       return;
@@ -52,9 +75,9 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
 
     const newExpense: Expense = {
       id: Date.now().toString(),
-      amount: parseFloat(amount),
-      category,
-      subcategory,
+      amount: validation.data.amount,
+      category: validation.data.category,
+      subcategory: validation.data.subcategory,
       date: new Date().toISOString(),
       isRecurring: category === "fixed" ? isRecurring : false,
     };
@@ -63,7 +86,7 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
     
     toast({
       title: "Gasto adicionado!",
-      description: `${subcategory} - ${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
+      description: `${validation.data.subcategory} - ${validation.data.amount.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
     });
 
     // Reset form
@@ -93,6 +116,8 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
               placeholder="Ex: Conta de luz, Supermercado, etc"
               value={subcategory}
               onChange={(e) => setSubcategory(e.target.value)}
+              maxLength={100}
+              required
             />
           </div>
 
@@ -102,9 +127,12 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
               id="amount"
               type="number"
               step="0.01"
+              min="0.01"
+              max="1000000"
               placeholder="0,00"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              required
             />
           </div>
 

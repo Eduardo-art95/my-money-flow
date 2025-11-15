@@ -5,6 +5,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Settings } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { z } from "zod";
+
+const budgetSchema = z.object({
+  budget: z.number()
+    .positive("O orçamento deve ser maior que zero")
+    .max(1000000, "Valor muito elevado")
+    .refine((val) => Number.isFinite(val), "Valor inválido"),
+}).or(z.object({
+  budget: z.null(),
+}));
 
 interface BudgetDialogProps {
   currentBudget: number | null;
@@ -19,16 +29,21 @@ const BudgetDialog = ({ currentBudget, onSaveBudget }: BudgetDialogProps) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (budget && parseFloat(budget) <= 0) {
+    const budgetValue = budget ? parseFloat(budget) : null;
+    
+    // Validação com Zod
+    const validation = budgetSchema.safeParse({ budget: budgetValue });
+
+    if (!validation.success) {
+      const errorMessage = validation.error.errors[0]?.message || "Orçamento inválido";
       toast({
-        title: "Erro",
-        description: "O orçamento deve ser maior que zero",
+        title: "Erro de Validação",
+        description: errorMessage,
         variant: "destructive",
       });
       return;
     }
 
-    const budgetValue = budget ? parseFloat(budget) : null;
     onSaveBudget(budgetValue);
     
     toast({
@@ -70,6 +85,8 @@ const BudgetDialog = ({ currentBudget, onSaveBudget }: BudgetDialogProps) => {
               id="budget"
               type="number"
               step="0.01"
+              min="0.01"
+              max="1000000"
               placeholder="0,00"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
