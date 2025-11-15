@@ -27,7 +27,6 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
   const [internalOpen, setInternalOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<"fixed" | "luxury">(defaultCategory);
-  const [subcategory, setSubcategory] = useState("");
   const [isRecurring, setIsRecurring] = useState(false);
   const { toast } = useToast();
 
@@ -41,10 +40,10 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!amount || !subcategory) {
+    if (!amount) {
       toast({
         title: "Erro",
-        description: "Por favor, preencha todos os campos",
+        description: "Por favor, preencha o valor",
         variant: "destructive",
       });
       return;
@@ -54,7 +53,7 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
       id: Date.now().toString(),
       amount: parseFloat(amount),
       category,
-      subcategory,
+      subcategory: category === "fixed" ? "Gasto Regular" : "Gasto Extra",
       date: new Date().toISOString(),
       isRecurring: category === "fixed" ? isRecurring : false,
     };
@@ -63,12 +62,11 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
     
     toast({
       title: "Gasto adicionado!",
-      description: `${subcategory} - ${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
+      description: `${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
     });
 
     // Reset form
     setAmount("");
-    setSubcategory("");
     setIsRecurring(false);
     setOpen(false);
   };
@@ -86,16 +84,6 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
           <DialogTitle>Adicionar Novo Gasto</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="space-y-2">
-            <Label htmlFor="subcategory">Subcategoria</Label>
-            <Input
-              id="subcategory"
-              placeholder="Ex: Conta de luz, Supermercado, etc"
-              value={subcategory}
-              onChange={(e) => setSubcategory(e.target.value)}
-            />
-          </div>
-          
           <div className="space-y-2">
             <Label htmlFor="amount">Valor</Label>
             <Input
@@ -119,16 +107,6 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
                 <SelectItem value="luxury">Gastos de Luxo</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="subcategory">Subcategoria</Label>
-            <Input
-              id="subcategory"
-              placeholder="Ex: Moradia, Alimentação, Lazer..."
-              value={subcategory}
-              onChange={(e) => setSubcategory(e.target.value)}
-            />
           </div>
 
           {category === "fixed" && (
