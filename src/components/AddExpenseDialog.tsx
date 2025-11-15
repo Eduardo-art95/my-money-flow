@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,9 @@ import { useToast } from "@/hooks/use-toast";
 
 interface AddExpenseDialogProps {
   onAdd: (expense: Expense) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultCategory?: "fixed" | "luxury";
 }
 
 export interface Expense {
@@ -18,15 +21,24 @@ export interface Expense {
   category: "fixed" | "luxury";
   subcategory: string;
   date: string;
+  isRecurring?: boolean;
 }
 
-const AddExpenseDialog = ({ onAdd }: AddExpenseDialogProps) => {
-  const [open, setOpen] = useState(false);
+const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCategory = "fixed" }: AddExpenseDialogProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState<"fixed" | "luxury">("fixed");
+  const [category, setCategory] = useState<"fixed" | "luxury">(defaultCategory);
   const [subcategory, setSubcategory] = useState("");
+  const [isRecurring, setIsRecurring] = useState(false);
   const { toast } = useToast();
+
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
+
+  useEffect(() => {
+    setCategory(defaultCategory);
+  }, [defaultCategory]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +59,7 @@ const AddExpenseDialog = ({ onAdd }: AddExpenseDialogProps) => {
       category,
       subcategory,
       date: new Date().toISOString(),
+      isRecurring: category === "fixed" ? isRecurring : false,
     };
 
     onAdd(newExpense);
@@ -60,6 +73,7 @@ const AddExpenseDialog = ({ onAdd }: AddExpenseDialogProps) => {
     setDescription("");
     setAmount("");
     setSubcategory("");
+    setIsRecurring(false);
     setOpen(false);
   };
 
@@ -120,6 +134,21 @@ const AddExpenseDialog = ({ onAdd }: AddExpenseDialogProps) => {
               onChange={(e) => setSubcategory(e.target.value)}
             />
           </div>
+
+          {category === "fixed" && (
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="recurring"
+                checked={isRecurring}
+                onChange={(e) => setIsRecurring(e.target.checked)}
+                className="w-4 h-4 rounded border-border"
+              />
+              <Label htmlFor="recurring" className="text-sm cursor-pointer">
+                Gasto recorrente (adicionar automaticamente todos os meses)
+              </Label>
+            </div>
+          )}
 
           <Button type="submit" className="w-full bg-gradient-primary hover:opacity-90">
             Adicionar

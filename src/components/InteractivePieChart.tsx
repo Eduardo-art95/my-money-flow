@@ -1,0 +1,163 @@
+import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts";
+import { useState } from "react";
+import type { Expense } from "./AddExpenseDialog";
+import { Card } from "./ui/card";
+import { Button } from "./ui/button";
+import { Plus } from "lucide-react";
+
+interface InteractivePieChartProps {
+  expenses: Expense[];
+  onAddExpense: (category: "fixed" | "luxury") => void;
+}
+
+const COLORS = {
+  fixed: "hsl(var(--fixed))",
+  luxury: "hsl(var(--luxury))",
+};
+
+const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProps) => {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<"fixed" | "luxury" | null>(null);
+
+  const totalExpenses = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+  const fixedTotal = expenses.filter(e => e.category === "fixed").reduce((sum, exp) => sum + exp.amount, 0);
+  const luxuryTotal = expenses.filter(e => e.category === "luxury").reduce((sum, exp) => sum + exp.amount, 0);
+
+  const mainData = [
+    { name: "Gastos Regulares", value: fixedTotal || 1, category: "fixed" as const },
+    { name: "Gastos Extras", value: luxuryTotal || 1, category: "luxury" as const },
+  ];
+
+  const getSubcategoryData = (category: "fixed" | "luxury") => {
+    const categoryExpenses = expenses.filter(e => e.category === category);
+    const subcategories = categoryExpenses.reduce((acc, expense) => {
+      if (!acc[expense.subcategory]) {
+        acc[expense.subcategory] = 0;
+      }
+      acc[expense.subcategory] += expense.amount;
+      return acc;
+    }, {} as Record<string, number>);
+
+    return Object.entries(subcategories).map(([name, value]) => ({
+      name,
+      value,
+      category,
+    }));
+  };
+
+  const displayData = selectedCategory ? getSubcategoryData(selectedCategory) : mainData;
+
+  const renderActiveShape = (props: any) => {
+    const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+    return (
+      <g>
+        <Sector
+          cx={cx}
+          cy={cy}
+          innerRadius={innerRadius}
+          outerRadius={outerRadius + 10}
+          startAngle={startAngle}
+          endAngle={endAngle}
+          fill={fill}
+        />
+      </g>
+    );
+  };
+
+  const handlePieClick = (entry: any, index: number) => {
+    if (!selectedCategory) {
+      setSelectedCategory(entry.category);
+      setActiveIndex(null);
+    }
+  };
+
+  const handleBack = () => {
+    setSelectedCategory(null);
+    setActiveIndex(null);
+  };
+
+  return (
+    <Card className="p-6 shadow-md">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-bold">
+          {selectedCategory 
+            ? (selectedCategory === "fixed" ? "Gastos Regulares" : "Gastos Extras")
+            : "Visão Geral"}
+        </h2>
+        {selectedCategory && (
+          <div className="flex gap-2">
+            <Button onClick={handleBack} variant="outline" size="sm">
+              Voltar
+            </Button>
+            <Button 
+              onClick={() => onAddExpense(selectedCategory)} 
+              size="sm"
+              className="gap-2"
+            >
+              <Plus className="h-4 w-4" />
+              Adicionar
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <ResponsiveContainer width="100%" height={400}>
+        <PieChart>
+          <Pie
+            data={displayData}
+            cx="50%"
+            cy="50%"
+            innerRadius={80}
+            outerRadius={140}
+            dataKey="value"
+            onClick={handlePieClick}
+            onMouseEnter={(_, index) => setActiveIndex(index)}
+            onMouseLeave={() => setActiveIndex(null)}
+            activeIndex={activeIndex ?? undefined}
+            activeShape={renderActiveShape}
+            style={{ cursor: selectedCategory ? "default" : "pointer" }}
+          >
+            {displayData.map((entry, index) => (
+              <Cell 
+                key={`cell-${index}`} 
+                fill={selectedCategory ? `hsl(var(--${entry.category}))` : COLORS[entry.category as keyof typeof COLORS]}
+                opacity={selectedCategory ? 0.7 + (index * 0.1) : 1}
+              />
+            ))}
+          </Pie>
+        </PieChart>
+      </ResponsiveContainer>
+
+      <div className="mt-6 space-y-3">
+        {displayData.map((entry, index) => (
+          <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+            <div className="flex items-center gap-3">
+              <div 
+                className="w-4 h-4 rounded-full" 
+                style={{ 
+                  backgroundColor: selectedCategory 
+                    ? `hsl(var(--${entry.category}))` 
+                    : COLORS[entry.category as keyof typeof COLORS],
+                  opacity: selectedCategory ? 0.7 + (index * 0.1) : 1 
+                }}
+              />
+              <span className="font-medium">{entry.name}</span>
+            </div>
+            <div className="text-right">
+              <p className="font-semibold">
+                {entry.value.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+              </p>
+              {totalExpenses > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {((entry.value / totalExpenses) * 100).toFixed(1)}%
+                </p>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+};
+
+export default InteractivePieChart;
