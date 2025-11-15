@@ -41,15 +41,15 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
 
   const getSubcategoryData = (category: "fixed" | "luxury") => {
     const categoryExpenses = expenses.filter(e => e.category === category);
-    const descriptions = categoryExpenses.reduce((acc, expense) => {
-      if (!acc[expense.description]) {
-        acc[expense.description] = 0;
+    const subcategories = categoryExpenses.reduce((acc, expense) => {
+      if (!acc[expense.subcategory]) {
+        acc[expense.subcategory] = 0;
       }
-      acc[expense.description] += expense.amount;
+      acc[expense.subcategory] += expense.amount;
       return acc;
     }, {} as Record<string, number>);
 
-    return Object.entries(descriptions).map(([name, value]) => ({
+    return Object.entries(subcategories).map(([name, value]) => ({
       name,
       value,
       category,

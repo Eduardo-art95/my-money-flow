@@ -30,16 +30,21 @@ const ExpenseList = ({ expenses, onDelete }: ExpenseListProps) => {
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <p className="font-medium">{expense.description}</p>
+                  <p className="font-medium">{expense.subcategory}</p>
                   <Badge 
                     variant={expense.category === "fixed" ? "secondary" : "outline"}
                     className="text-xs"
                   >
                     {expense.category === "fixed" ? "Fixo" : "Luxo"}
                   </Badge>
+                  {expense.isRecurring && (
+                    <Badge variant="outline" className="text-xs">
+                      Recorrente
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {expense.subcategory} • {new Date(expense.date).toLocaleDateString('pt-BR')}
+                  {new Date(expense.date).toLocaleDateString('pt-BR')}
                 </p>
               </div>
               <div className="flex items-center gap-3">

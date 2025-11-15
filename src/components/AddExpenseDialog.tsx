@@ -16,7 +16,6 @@ interface AddExpenseDialogProps {
 
 export interface Expense {
   id: string;
-  description: string;
   amount: number;
   category: "fixed" | "luxury";
   subcategory: string;
@@ -26,7 +25,6 @@ export interface Expense {
 
 const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCategory = "fixed" }: AddExpenseDialogProps) => {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<"fixed" | "luxury">(defaultCategory);
   const [subcategory, setSubcategory] = useState("");
@@ -43,7 +41,7 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!description || !amount || !subcategory) {
+    if (!amount || !subcategory) {
       toast({
         title: "Erro",
         description: "Por favor, preencha todos os campos",
@@ -54,7 +52,6 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
 
     const newExpense: Expense = {
       id: Date.now().toString(),
-      description,
       amount: parseFloat(amount),
       category,
       subcategory,
@@ -66,11 +63,10 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
     
     toast({
       title: "Gasto adicionado!",
-      description: `${description} - ${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
+      description: `${subcategory} - ${parseFloat(amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`,
     });
 
     // Reset form
-    setDescription("");
     setAmount("");
     setSubcategory("");
     setIsRecurring(false);
@@ -91,12 +87,12 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição</Label>
+            <Label htmlFor="subcategory">Subcategoria</Label>
             <Input
-              id="description"
-              placeholder="Ex: Conta de luz"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              id="subcategory"
+              placeholder="Ex: Conta de luz, Supermercado, etc"
+              value={subcategory}
+              onChange={(e) => setSubcategory(e.target.value)}
             />
           </div>
           
