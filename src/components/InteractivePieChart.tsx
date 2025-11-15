@@ -75,6 +75,30 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
     );
   };
 
+  const renderCustomLabel = (props: any) => {
+    const { cx, cy, midAngle, innerRadius, outerRadius, name, value } = props;
+    const RADIAN = Math.PI / 180;
+    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+    const x = cx + radius * Math.cos(-midAngle * RADIAN);
+    const y = cy + radius * Math.sin(-midAngle * RADIAN);
+    const percentage = ((value / currentTotal) * 100).toFixed(1);
+
+    return (
+      <text
+        x={x}
+        y={y}
+        fill="white"
+        textAnchor={x > cx ? "start" : "end"}
+        dominantBaseline="central"
+        className="text-sm font-semibold"
+        style={{ textShadow: "0 1px 3px rgba(0,0,0,0.5)" }}
+      >
+        <tspan x={x} dy="0">{name}</tspan>
+        <tspan x={x} dy="1.2em">{percentage}%</tspan>
+      </text>
+    );
+  };
+
   const handlePieClick = (entry: any, index: number) => {
     if (!selectedCategory) {
       setSelectedCategory(entry.category);
@@ -117,14 +141,14 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
       </div>
 
       <div className="relative">
-        <ResponsiveContainer width="100%" height={400}>
+        <ResponsiveContainer width="100%" height={600}>
           <PieChart>
             <Pie
               data={displayData}
               cx="50%"
               cy="50%"
-              innerRadius={80}
-              outerRadius={140}
+              innerRadius={120}
+              outerRadius={220}
               dataKey="value"
               onClick={handlePieClick}
               onMouseEnter={(_, index) => setActiveIndex(index)}
@@ -132,6 +156,8 @@ const InteractivePieChart = ({ expenses, onAddExpense }: InteractivePieChartProp
               activeIndex={activeIndex ?? undefined}
               activeShape={renderActiveShape}
               style={{ cursor: selectedCategory ? "default" : "pointer" }}
+              label={renderCustomLabel}
+              labelLine={false}
             >
             {displayData.map((entry, index) => (
               <Cell 
