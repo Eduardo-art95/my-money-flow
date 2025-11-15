@@ -35,7 +35,7 @@ const ExpenseList = ({ expenses, onDelete }: ExpenseListProps) => {
                     variant={expense.category === "fixed" ? "secondary" : "outline"}
                     className="text-xs"
                   >
-                    {expense.category === "fixed" ? "Fixo" : "Luxo"}
+                    {expense.category === "fixed" ? "Fixo" : "Extra"}
                   </Badge>
                   {expense.isRecurring && (
                     <Badge variant="outline" className="text-xs">

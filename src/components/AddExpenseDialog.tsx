@@ -116,7 +116,7 @@ const AddExpenseDialog = ({ onAdd, open: controlledOpen, onOpenChange, defaultCa
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="fixed">Gastos Fixos</SelectItem>
-                <SelectItem value="luxury">Gastos de Luxo</SelectItem>
+                <SelectItem value="luxury">Gastos Extras</SelectItem>
               </SelectContent>
             </Select>
           </div>
