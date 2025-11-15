@@ -6,6 +6,9 @@ import MonthlySummary from "@/components/MonthlySummary";
 import YearlySummary from "@/components/YearlySummary";
 import BudgetDialog from "@/components/BudgetDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Download } from "lucide-react";
+import { toast } from "sonner";
 
 const Index = () => {
   const [expenses, setExpenses] = useState<Expense[]>(() => {
@@ -105,6 +108,46 @@ const Index = () => {
     setExtrasBudget(budget);
   };
 
+  const handleExportCSV = () => {
+    try {
+      // Criar cabeçalhos CSV
+      const headers = ['Data', 'Categoria', 'Subcategoria', 'Valor', 'Recorrente'];
+      
+      // Converter expenses para linhas CSV
+      const rows = expenses.map(exp => [
+        new Date(exp.date).toLocaleDateString('pt-PT'),
+        exp.category === 'fixed' ? 'Fixo' : 'Extra',
+        exp.subcategory,
+        exp.amount.toFixed(2),
+        exp.isRecurring ? 'Sim' : 'Não'
+      ]);
+      
+      // Criar conteúdo CSV
+      const csvContent = [
+        headers.join(','),
+        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
+      ].join('\n');
+      
+      // Criar blob e fazer download
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      const fileName = `gastos_${new Date().toISOString().split('T')[0]}.csv`;
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', fileName);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      toast.success('Dados exportados com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar CSV:', error);
+      toast.error('Erro ao exportar dados');
+    }
+  };
+
   // Cálculos
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -135,10 +178,20 @@ const Index = () => {
               {new Date().toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}
             </p>
           </div>
-          <BudgetDialog 
-            currentBudget={extrasBudget}
-            onSaveBudget={handleSaveBudget}
-          />
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={handleExportCSV}
+              disabled={expenses.length === 0}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Exportar CSV
+            </Button>
+            <BudgetDialog 
+              currentBudget={extrasBudget}
+              onSaveBudget={handleSaveBudget}
+            />
+          </div>
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
