@@ -3,20 +3,53 @@ import { Wallet, TrendingDown, Package, Sparkles } from "lucide-react";
 import ExpenseCard from "@/components/ExpenseCard";
 import AddExpenseDialog, { Expense } from "@/components/AddExpenseDialog";
 import ExpenseList from "@/components/ExpenseList";
-import CategoryBreakdown from "@/components/CategoryBreakdown";
+import InteractivePieChart from "@/components/InteractivePieChart";
+import MonthlySummary from "@/components/MonthlySummary";
+import YearlySummary from "@/components/YearlySummary";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const Index = () => {
   const [expenses, setExpenses] = useState<Expense[]>(() => {
     const saved = localStorage.getItem('expenses');
     return saved ? JSON.parse(saved) : [];
   });
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [preSelectedCategory, setPreSelectedCategory] = useState<"fixed" | "luxury">("fixed");
 
   useEffect(() => {
     localStorage.setItem('expenses', JSON.stringify(expenses));
   }, [expenses]);
 
+  // Adicionar gastos recorrentes automaticamente no início do mês
+  useEffect(() => {
+    const lastCheck = localStorage.getItem('lastRecurringCheck');
+    const today = new Date();
+    const currentMonthYear = `${today.getFullYear()}-${today.getMonth()}`;
+
+    if (lastCheck !== currentMonthYear) {
+      const recurringExpenses = expenses.filter(exp => exp.isRecurring);
+      const newRecurringExpenses = recurringExpenses.map(exp => ({
+        ...exp,
+        id: `${Date.now()}-${Math.random()}`,
+        date: new Date().toISOString(),
+      }));
+
+      if (newRecurringExpenses.length > 0) {
+        setExpenses([...expenses, ...newRecurringExpenses]);
+      }
+      
+      localStorage.setItem('lastRecurringCheck', currentMonthYear);
+    }
+  }, []);
+
   const handleAddExpense = (expense: Expense) => {
     setExpenses([...expenses, expense]);
+    setDialogOpen(false);
+  };
+
+  const handleOpenDialog = (category: "fixed" | "luxury") => {
+    setPreSelectedCategory(category);
+    setDialogOpen(true);
   };
 
   const handleDeleteExpense = (id: string) => {
@@ -50,45 +83,75 @@ const Index = () => {
               Controle Financeiro
             </h1>
             <p className="text-muted-foreground">
-              {new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+              {new Date().toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}
             </p>
           </div>
-          <AddExpenseDialog onAdd={handleAddExpense} />
         </div>
 
-        {/* Cards de Resumo */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <ExpenseCard
-            title="Total de Gastos"
-            amount={totalExpenses}
-            icon={Wallet}
-            type="expense"
-          />
-          <ExpenseCard
-            title="Gastos Fixos"
-            amount={fixedExpenses}
-            icon={Package}
-            type="fixed"
-          />
-          <ExpenseCard
-            title="Gastos de Luxo"
-            amount={luxuryExpenses}
-            icon={Sparkles}
-            type="luxury"
-          />
-          <ExpenseCard
-            title="Média Diária"
-            amount={totalExpenses / new Date().getDate()}
-            icon={TrendingDown}
-            type="income"
-          />
-        </div>
+        <Tabs defaultValue="overview" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3 max-w-md">
+            <TabsTrigger value="overview">Visão Geral</TabsTrigger>
+            <TabsTrigger value="monthly">Mensal</TabsTrigger>
+            <TabsTrigger value="yearly">Anual</TabsTrigger>
+          </TabsList>
 
-        {/* Lista de Gastos e Breakdown */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
-          <CategoryBreakdown expenses={currentMonthExpenses} />
-        </div>
+          <TabsContent value="overview" className="space-y-6">
+            {/* Cards de Resumo */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <ExpenseCard
+                title="Total de Gastos"
+                amount={totalExpenses}
+                icon={Wallet}
+                type="expense"
+              />
+              <ExpenseCard
+                title="Gastos Regulares"
+                amount={fixedExpenses}
+                icon={Package}
+                type="fixed"
+              />
+              <ExpenseCard
+                title="Gastos Extras"
+                amount={luxuryExpenses}
+                icon={Sparkles}
+                type="luxury"
+              />
+              <ExpenseCard
+                title="Média Diária"
+                amount={totalExpenses / new Date().getDate()}
+                icon={TrendingDown}
+                type="income"
+              />
+            </div>
+
+            {/* Gráfico e Lista */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <InteractivePieChart 
+                expenses={currentMonthExpenses} 
+                onAddExpense={handleOpenDialog}
+              />
+              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="monthly">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <MonthlySummary expenses={expenses} />
+              <ExpenseList expenses={currentMonthExpenses} onDelete={handleDeleteExpense} />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="yearly">
+            <YearlySummary expenses={expenses} />
+          </TabsContent>
+        </Tabs>
+
+        <AddExpenseDialog 
+          onAdd={handleAddExpense} 
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          defaultCategory={preSelectedCategory}
+        />
       </div>
     </div>
   );
