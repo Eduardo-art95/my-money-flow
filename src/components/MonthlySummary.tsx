@@ -55,7 +55,7 @@ const MonthlySummary = ({ expenses }: MonthlySummaryProps) => {
           </div>
           <div className="p-4 rounded-lg bg-muted/30">
             <p className="text-sm text-muted-foreground mb-1">Gastos Extras</p>
-            <p className="text-xl font-semibold text-luxury">
+            <p className="text-xl font-semibold text-primary">
               {luxuryMonth.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
             </p>
           </div>

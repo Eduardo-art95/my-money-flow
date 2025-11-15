@@ -41,7 +41,7 @@ const CategoryBreakdown = ({ expenses }: CategoryBreakdownProps) => {
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{cat.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      ({cat.category === "fixed" ? "Fixo" : "Luxo"})
+                      ({cat.category === "fixed" ? "Fixo" : "Extra"})
                     </span>
                   </div>
                   <div className="text-right">
